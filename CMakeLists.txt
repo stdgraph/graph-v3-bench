@@ -1,0 +1,25 @@
+# CMakeList.txt : Top-level CMake project file, do global configuration
+# and include sub-projects here.
+#
+cmake_minimum_required (VERSION 3.20)
+
+# Set the project name to your project name, my project isn't very descriptive
+set(GRAPH_BENCH_VERSION 0.1.0)
+project("graph-bench" 
+    VERSION 0.1.0
+    LANGUAGES CXX
+    DESCRIPTION "Benchmarking utility for graph-v2"
+    HOMEPAGE_URL "https://github.com/stdgraph/graph-v2-bench"
+)
+
+include(cmake/StandardProjectSettings.cmake)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Fetch External Projects
+include(${PROJECT_SOURCE_DIR}/cmake/FetchFastMTX.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv2.cmake)
+
+add_library(${CMAKE_PROJECT_NAME} PUBLIC)
