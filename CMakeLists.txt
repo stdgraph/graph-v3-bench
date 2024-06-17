@@ -22,4 +22,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchFastMTX.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv2.cmake)
 
-add_library(${CMAKE_PROJECT_NAME} PUBLIC)
+add_library(${CMAKE_PROJECT_NAME} INTERFACE)
+
+target_include_directories(${CMAKE_PROJECT_NAME}
+    INTERFACE  include/)
+target_link_libraries(${CMAKE_PROJECT_NAME}
+    INTERFACE  fast_matrix_market)
+target_link_directories(${CMAKE_PROJECT_NAME}
+    INTERFACE ${FAST_MTX_INCLUDE_DIR})
+
+add_subdirectory(benchmarks)

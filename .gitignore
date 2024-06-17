@@ -30,3 +30,7 @@
 *.exe
 *.out
 *.app
+
+# Exclude dirs
+build/
+.vscode/
