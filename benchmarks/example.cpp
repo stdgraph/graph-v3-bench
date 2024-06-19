@@ -1,5 +1,6 @@
 #include <graphbench/load.hpp>
 #include <graphbench/parameters.hpp>
+#include <graphbench/benchmark.hpp>
 
 int main(int argc, char** argv) {
   using namespace graphbench;
@@ -17,7 +18,15 @@ int main(int argc, char** argv) {
 
   triplet_matrix_t matrix;
   try {
-    load_file(graph, matrix);
+    {
+      std::vector<std::string> metrics;
+      graphbench::state        bench(metrics, parameters.num_runs);
+      auto                     f = [&]() -> void { load_file(graph, matrix); };
+
+      // Benchmark: simple interface.
+      bench.execute(f);
+      std::cout << "Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
+    }
   } catch (const std::exception& e) {
     std::cerr << "Exception caught: " << e.what() << std::endl;
     return 1;
