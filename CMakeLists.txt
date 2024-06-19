@@ -21,14 +21,18 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Fetch External Projects
 include(${PROJECT_SOURCE_DIR}/cmake/FetchFastMTX.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv2.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/FetchCXXOPTS.cmake)
 
 add_library(${CMAKE_PROJECT_NAME} INTERFACE)
 
-target_include_directories(${CMAKE_PROJECT_NAME}
-    INTERFACE  include/)
-target_link_libraries(${CMAKE_PROJECT_NAME}
-    INTERFACE  fast_matrix_market)
-target_link_directories(${CMAKE_PROJECT_NAME}
-    INTERFACE ${FAST_MTX_INCLUDE_DIR})
+target_include_directories(${CMAKE_PROJECT_NAME} 
+    INTERFACE ${PROJECT_SOURCE_DIR}/include/
+    INTERFACE ${CXXOPTS_INCLUDE_DIR}
+    INTERFACE ${FAST_MTX_INCLUDE_DIR}
+)
+
+target_link_directories(${CMAKE_PROJECT_NAME} 
+    INTERFACE ${FAST_MTX_INCLUDE_DIR}
+)
 
 add_subdirectory(benchmarks)

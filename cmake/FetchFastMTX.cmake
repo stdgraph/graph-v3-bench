@@ -4,19 +4,18 @@ set(FETCHCONTENT_QUIET ON)
 message(STATUS "Cloning External Project: fast_matrix_market")
 
 FetchContent_Declare(
-  fast_matrix_market
+  fmm
     GIT_REPOSITORY https://github.com/alugowski/fast_matrix_market.git
     GIT_TAG        main
 )
 
-FetchContent_GetProperties(fast_matrix_market)
-if(NOT fast_matrix_market_POPULATED)
+FetchContent_GetProperties(fmm)
+if(NOT fmm_POPULATED)
   FetchContent_Populate(
-    fast_matrix_market
+    fmm
   )
 endif()
-set(FAST_MTX_INCLUDE_DIR "${fast_matrix_market_SOURCE_DIR}/include")
+set(FAST_MTX_INCLUDE_DIR "${fmm_SOURCE_DIR}/include")
 message(STATUS ${FAST_MTX_INCLUDE_DIR})
 
-# FetchContent_MakeAvailable(fast_matrix_market)
-add_subdirectory(${fast_matrix_market_SOURCE_DIR})
+FetchContent_MakeAvailable(fmm)
