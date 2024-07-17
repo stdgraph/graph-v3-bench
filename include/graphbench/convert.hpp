@@ -12,7 +12,6 @@ namespace graphbench {
 
 template <std::graph::adjacency_list G, class triplet_matrix_t>
 void convert_csr(triplet_matrix_t& matrix, G&& g,
-                 std::map<std::graph::vertex_id_t<G>, std::graph::vertex_id_t<G>>& id_map,
                  std::graph::vertex_id_t<G>& max_id) {
   using vertex_id_type = std::graph::vertex_id_t<G>;
   std::vector<vertex_id_type> vertices;
@@ -58,24 +57,24 @@ void convert_csr(triplet_matrix_t& matrix, G&& g,
     reordered2.clear();
     indices.clear();
 
-    std::cout << "Max original id " << max_id << std::endl;
-    std::vector<bool> vtxExists( max_id + 1, false );
+    std::cout << "Max id " << max_id << std::endl;
+    //std::vector<bool> vtxExists( max_id + 1, false );
     vertex_id_type last_idx = 0;
     for ( auto &idx : matrix.rows ) {
       if ( last_idx > idx ) {
         std::cout << "Error: not sorted by source" << std::endl;
         throw;
       }
-      vtxExists[idx] = true;
+      //vtxExists[idx] = true;
       last_idx = idx;
     }
-    for ( auto &idx : matrix.cols ) {
+    /*for ( auto &idx : matrix.cols ) {
       vtxExists[idx] = true;
-    }
+    }*/
 
     
-    vertices.reserve(max_id);
-    vertex_id_type count = 0;
+    //vertices.reserve(max_id);
+    /*vertex_id_type count = 0;
     vertex_id_type idx = 0;
     for ( auto &&found : vtxExists ) {
       if ( found ) {
@@ -86,32 +85,30 @@ void convert_csr(triplet_matrix_t& matrix, G&& g,
       ++idx;
     }
     max_id = count - 1;
-    vtxExists.clear();
+    vtxExists.clear();*/
   }
 
-  auto   id_getter = [&vertices,&id_map](const vertex_id_type& idx) {
+  auto   id_getter = [](const vertex_id_type& idx) {
     using copyable_id_name = std::graph::copyable_vertex_t<vertex_id_type, vertex_id_type>;
-    return copyable_id_name{idx, id_map[idx]};
+    return copyable_id_name{idx, idx};
   };
   std::cout << "loading vertices" << std::endl;
-  g.load_vertices(vertices, id_getter);
+  g.load_vertices(std::ranges::iota_view{0, max_id+1}, id_getter);
 
   vertex_id_type last_vtx = matrix.rows[0];
-  vertex_id_type last_id = id_map[last_vtx];
 
-  auto eproj = [&id_map,&last_vtx,&last_id](const std::tuple<vertex_id_type&, vertex_id_type&, std::graph::edge_value_t<G>&> &elem) {
+  auto eproj = [&last_vtx](const std::tuple<vertex_id_type&, vertex_id_type&, std::graph::edge_value_t<G>&> &elem) {
 	  using edge_value_type    = std::remove_cvref_t<std::graph::edge_value_t<G>>;
 		using copyable_edge_type = std::graph::copyable_edge_t<vertex_id_type, edge_value_type>;
     if (std::get<0>(elem) != last_vtx) {
-      last_vtx = std::get<0>(elem);
-      last_id = id_map[std::get<0>(elem)];    
+      last_vtx = std::get<0>(elem);  
     }
     auto col = std::get<1>(elem);
     auto val = std::get<2>(elem);
     
     return copyable_edge_type{
-      last_id, // source_id
-	    id_map[col], // target_id
+      last_vtx, // source_id
+	    col, // target_id
 	    val  // value (e.g. distance)
     };
   };

@@ -47,12 +47,11 @@ int main(int argc, char** argv) {
 
   graph_type g;
   vertex_id_type max_id;
-  std::map<vertex_id_type,vertex_id_type> id_map;
   try {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { convert_csr(matrix, g, id_map, max_id); };
+      auto                     f = [&]() -> void { convert_csr(matrix, g, max_id); };
 
       // Benchmark: simple interface.
       bench.execute(f);

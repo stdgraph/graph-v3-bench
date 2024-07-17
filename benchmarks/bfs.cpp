@@ -49,12 +49,11 @@ int main(int argc, char** argv) {
 
   graph_type g;
   vertex_id_type max_id;
-  std::map<vertex_id_type,vertex_id_type> id_map;
   try {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { convert_csr(matrix, g, id_map, max_id); };
+      auto                     f = [&]() -> void { convert_csr(matrix, g, max_id); };
 
       // Benchmark: simple interface.
       bench.execute(f);
@@ -88,7 +87,7 @@ int main(int argc, char** argv) {
       graphbench::state        bench(metrics, parameters.num_runs);
       std::vector<vertex_id_type> source_ids;
       for (auto& source : source_vec.vals) {
-        source_ids.push_back(id_map[source]);
+        source_ids.push_back(source);
       }
       std::vector<vertex_id_type> parents(max_id + 1, std::numeric_limits<vertex_id_type>::max());
       auto                     f = [&]() -> void {
