@@ -15,6 +15,7 @@ if(NOT graph-v2_POPULATED)
     graph-v2
   )
 endif()
-set(GRAPHV2_INCLUDE_DIR "${graph-v2_SOURCE_DIR}/single_include")
+set(GRAPHV2_INCLUDE_DIR "${graph-v2_SOURCE_DIR}/include")
+message(STATUS ${GRAPHV2_INCLUDE_DIR})
 
 FetchContent_MakeAvailable(graph-v2)

@@ -14,7 +14,7 @@ project("graph-bench"
 
 include(cmake/StandardProjectSettings.cmake)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -29,10 +29,12 @@ target_include_directories(${CMAKE_PROJECT_NAME}
     INTERFACE ${PROJECT_SOURCE_DIR}/include/
     INTERFACE ${CXXOPTS_INCLUDE_DIR}
     INTERFACE ${FAST_MTX_INCLUDE_DIR}
+    INTERFACE ${GRAPHV2_INCLUDE_DIR}
 )
 
 target_link_directories(${CMAKE_PROJECT_NAME} 
     INTERFACE ${FAST_MTX_INCLUDE_DIR}
+    INTERFACE ${GRAPHV2_INCLUDE_DIR}
 )
 
 add_subdirectory(benchmarks)

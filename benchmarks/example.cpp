@@ -8,7 +8,7 @@ int main(int argc, char** argv) {
   // ... I/O parameters, mtx, etc.
   parameters_t parameters(argc, argv);
 
-  std::filesystem::path graph = parameters.filename;
+  std::filesystem::path graph = parameters.matrix_filename;
   std::cout << "Graph path: " << graph << std::endl;
 
   if (!std::filesystem::exists(graph)) {
@@ -16,12 +16,12 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  triplet_matrix_t matrix;
+  triplet_matrix<int64_t, double> matrix;
   try {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, parameters.num_runs);
-      auto                     f = [&]() -> void { load_file(graph, matrix); };
+      auto                     f = [&]() -> void { load_mat_file(graph, matrix); };
 
       // Benchmark: simple interface.
       bench.execute(f);
@@ -32,6 +32,6 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  std::cout << "Matrix loaded successfully: " << parameters.dataset << std::endl;
+  std::cout << "Matrix loaded successfully: " << parameters.matrix_dataset << std::endl;
   return 0;
 }
