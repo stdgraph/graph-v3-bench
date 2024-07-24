@@ -22,14 +22,17 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchFastMTX.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv2.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchCXXOPTS.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/FetchFMT.cmake)
 
 add_library(${CMAKE_PROJECT_NAME} INTERFACE)
+target_link_libraries(${CMAKE_PROJECT_NAME} INTERFACE fmt::fmt)
 
 target_include_directories(${CMAKE_PROJECT_NAME} 
     INTERFACE ${PROJECT_SOURCE_DIR}/include/
     INTERFACE ${CXXOPTS_INCLUDE_DIR}
     INTERFACE ${FAST_MTX_INCLUDE_DIR}
     INTERFACE ${GRAPHV2_INCLUDE_DIR}
+    INTERFACE ${FMT_INCLUDE_DIR}/include/
 )
 
 target_link_directories(${CMAKE_PROJECT_NAME} 

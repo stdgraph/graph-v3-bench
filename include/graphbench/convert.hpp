@@ -11,57 +11,63 @@
 namespace graphbench {
 
 template <std::graph::adjacency_list G, class triplet_matrix_t>
-void convert_csr(triplet_matrix_t& matrix, G&& g,
-                 std::graph::vertex_id_t<G>& max_id) {
+void convert_csr(triplet_matrix_t& matrix, G&& g, std::graph::vertex_id_t<G>& max_id) {
   using vertex_id_type = std::graph::vertex_id_t<G>;
+  using vals_type      = decltype(matrix.vals);
+  using val_type       = std::ranges::range_value_t<vals_type>;
+
   std::vector<vertex_id_type> vertices;
   {
     bool zeroFound = false;
-    max_id = 0;
-    for ( auto &idx : matrix.rows ) {
-      if ( idx == 0 ) {
+    max_id         = 0;
+    for (auto& idx : matrix.rows) {
+      if (idx == 0) {
         zeroFound = true;
       }
-      if ( idx > max_id ) {
+      if (idx > max_id) {
         max_id = idx;
       }
     }
-    for ( auto &idx : matrix.cols ) {
-      if ( idx == 0 ) {
+    for (auto& idx : matrix.cols) {
+      if (idx == 0) {
         zeroFound = true;
       }
-      if ( idx > max_id ) {
+      if (idx > max_id) {
         max_id = idx;
       }
     }
 
-    std::vector<vertex_id_type> indices(matrix.rows.size());
-    std::iota(indices.begin(), indices.end(), 0);
-    std::sort(indices.begin(), indices.end(),[&](auto& a, auto& b){ return matrix.rows[a] < matrix.rows[b];});
-    std::cout << "sort by idx vec" <<std::endl;
-    std::vector<vertex_id_type> reordered(indices.size());
-    for (auto&& temp : std::ranges::zip_view(reordered, indices)) {
-      temp.first = matrix.rows[temp.second];
+    // Sort the matrix by source vertex, if not sorted already.
+    if (!std::ranges::is_sorted(matrix.rows)) {
+      std::vector<vertex_id_type> indices(matrix.rows.size());
+      std::iota(indices.begin(), indices.end(), 0);
+      std::sort(indices.begin(), indices.end(), [&](auto& a, auto& b) { return matrix.rows[a] < matrix.rows[b]; });
+      std::cout << "sort by idx vec" << std::endl;
+      std::vector<vertex_id_type> reordered(indices.size());
+      for (auto&& [first, second] : std::ranges::zip_view(reordered, indices)) {
+        first = matrix.rows[second];
+      }
+      std::swap(matrix.rows, reordered);
+      for (auto&& [first, second] : std::ranges::zip_view(reordered, indices)) {
+        first = matrix.cols[second];
+      }
+      std::swap(matrix.cols, reordered);
+      reordered = std::vector<vertex_id_type>();
+
+      vals_type reordered2(indices.size());
+      for (auto&& [first, second] : std::ranges::zip_view(reordered, indices)) {
+        first = matrix.vals[second];
+      }
+      std::swap(matrix.vals, reordered2);
+      reordered2 = vals_type();
+      indices    = std::vector<vertex_id_type>();
     }
-    std::swap(matrix.rows, reordered);
-    for (auto&& temp : std::ranges::zip_view(reordered, indices)) {
-      temp.first = matrix.cols[temp.second];
-    }
-    std::swap(matrix.cols, reordered);
-    reordered.clear();
-    decltype(matrix.vals) reordered2(indices.size());
-    for (auto&& temp : std::ranges::zip_view(reordered, indices)) {
-      temp.first = matrix.vals[temp.second];
-    }
-    std::swap(matrix.vals, reordered2);
-    reordered2.clear();
-    indices.clear();
 
     std::cout << "Max id " << max_id << std::endl;
     //std::vector<bool> vtxExists( max_id + 1, false );
     vertex_id_type last_idx = 0;
-    for ( auto &idx : matrix.rows ) {
-      if ( last_idx > idx ) {
+    for (auto& idx : matrix.rows) {
+      if (last_idx > idx) {
         std::cout << "Error: not sorted by source" << std::endl;
         throw;
       }
@@ -72,7 +78,7 @@ void convert_csr(triplet_matrix_t& matrix, G&& g,
       vtxExists[idx] = true;
     }*/
 
-    
+
     //vertices.reserve(max_id);
     /*vertex_id_type count = 0;
     vertex_id_type idx = 0;
@@ -88,32 +94,44 @@ void convert_csr(triplet_matrix_t& matrix, G&& g,
     vtxExists.clear();*/
   }
 
-  auto   id_getter = [](const vertex_id_type& idx) {
+#if 1
+  auto zip_view   = std::views::zip(matrix.rows, matrix.cols, matrix.vals);
+  using zip_value = std::ranges::range_value_t<decltype(zip_view)>; // std::tuple<vertex_id_type&, vertex_id_type&, val_type&>
+
+  using edge_desc = std::graph::edge_descriptor<vertex_id_type, true, void, val_type>;
+  auto edge_proj  = [](const zip_value& val) -> edge_desc {
+    return edge_desc{std::get<0>(val), std::get<1>(val), std::get<2>(val)};
+  };
+
+  g.load_edges(zip_view, edge_proj);
+#else
+  auto id_getter = [](const vertex_id_type& idx) {
     using copyable_id_name = std::graph::copyable_vertex_t<vertex_id_type, vertex_id_type>;
     return copyable_id_name{idx, idx};
   };
   std::cout << "loading vertices" << std::endl;
-  g.load_vertices(std::ranges::iota_view{0, max_id+1}, id_getter);
+  g.load_vertices(std::ranges::iota_view{0, max_id + 1}, id_getter);
 
   vertex_id_type last_vtx = matrix.rows[0];
 
-  auto eproj = [&last_vtx](const std::tuple<vertex_id_type&, vertex_id_type&, std::graph::edge_value_t<G>&> &elem) {
-	  using edge_value_type    = std::remove_cvref_t<std::graph::edge_value_t<G>>;
-		using copyable_edge_type = std::graph::copyable_edge_t<vertex_id_type, edge_value_type>;
+  auto eproj = [&last_vtx](const std::tuple<vertex_id_type&, vertex_id_type&, std::graph::edge_value_t<G>&>& elem) {
+    using edge_value_type    = std::remove_cvref_t<std::graph::edge_value_t<G>>;
+    using copyable_edge_type = std::graph::copyable_edge_t<vertex_id_type, edge_value_type>;
     if (std::get<0>(elem) != last_vtx) {
-      last_vtx = std::get<0>(elem);  
+      last_vtx = std::get<0>(elem);
     }
     auto col = std::get<1>(elem);
     auto val = std::get<2>(elem);
-    
+
     return copyable_edge_type{
-      last_vtx, // source_id
-	    col, // target_id
-	    val  // value (e.g. distance)
+          last_vtx, // source_id
+          col,      // target_id
+          val       // value (e.g. distance)
     };
   };
   std::cout << "loading edges" << std::endl;
-  g.load_edges( std::ranges::zip_view( matrix.rows, matrix.cols, matrix.vals), eproj );
+  g.load_edges(std::ranges::zip_view(matrix.rows, matrix.cols, matrix.vals), eproj);
+#endif
 }
 
 } // namespace graphbench
