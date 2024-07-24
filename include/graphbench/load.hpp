@@ -27,7 +27,9 @@ template <class triplet_matrix_t>
 void load_mat_file(const std::filesystem::path& p, triplet_matrix_t& matrix) {
   fast_matrix_market::matrix_market_header header;
   // fast_matrix_market::read_options options;
-  // options.generalize_symmetry = false;
+  // options.generalize_symmetry = false; // Phil: I think you want "true" here?
+  // options.parallel_ok = true;
+  // options.num_threads = 2;             // Phil: 4 gave the same results as 2 for me. It gets slower with all threads enabled.
 
   {
     std::ifstream f(p);

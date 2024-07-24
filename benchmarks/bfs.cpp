@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
   }
   std::cout << "Matrix loaded successfully: " << parameters.matrix_dataset << std::endl;
   
-  using graph_type     = std::graph::container::compressed_graph<ValType, IdxType, void, IdxType>;
+  using graph_type     = std::graph::container::compressed_graph<ValType, IdxType, void, IdxType, IdxType>;
   using vertex_id_type = std::graph::vertex_id_t<graph_type>;
 
   graph_type g;
