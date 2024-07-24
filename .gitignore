@@ -34,3 +34,4 @@
 # Exclude dirs
 build/
 .vscode/
+.vs/
