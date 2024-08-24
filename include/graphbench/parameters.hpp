@@ -12,6 +12,7 @@ struct parameters_t {
   std::string      sources_filename;
   std::string      matrix_dataset;
   std::string      sources_dataset;
+  bool             need_undirected = false;
   std::size_t      num_runs = 1;
   cxxopts::Options options;
 
@@ -25,7 +26,8 @@ struct parameters_t {
     // Add command line options
     options.add_options()("h,help", "Print help")                    // help
           ("m,market", "Matrix file", cxxopts::value<std::string>()) // mtx
-          ("s,sources", "Sources file", cxxopts::value<std::string>())
+          ("s,sources", "Sources file", cxxopts::value<std::string>()) // array
+          ("u,undirected", "Make undirected")
           ("n,num_runs", "Number of iterations to benchmark for.",
            cxxopts::value<std::size_t>()->default_value(std::to_string(num_runs))); // num_runs
 
@@ -56,6 +58,10 @@ struct parameters_t {
         std::exit(0);
       }
       sources_dataset = extract_dataset(extract_filename(sources_filename));
+    }
+
+    if (result.count("undirected") == 1) {
+      need_undirected = true;
     }
 
     if (result.count("num_runs") == 1) {

@@ -10,6 +10,36 @@
 #include "load.hpp"
 namespace graphbench {
 
+template <class triplet_matrix_t>
+void make_symmetric(triplet_matrix_t& matrix) {
+  using id_type   = decltype(matrix.rows)::value_type;
+  using val_type = decltype(matrix.vals)::value_type;
+  using target = std::pair<id_type, val_type>;
+
+  std::map<id_type, target> undirected;
+
+  for (auto&& entry : std::views::zip(matrix.rows, matrix.cols, matrix.vals)){
+    if (std::get<1>(entry) < std::get<0>(entry)) {
+      std::swap(std::get<0>(entry), std::get<1>(entry));
+    }
+    undirected.insert(std::pair(std::get<0>(entry), std::pair(std::get<1>(entry), std::get<2>(entry))));
+  }
+
+  matrix.rows.clear();
+  matrix.cols.clear();
+  matrix.vals.clear();
+
+  for (auto&& entry : undirected) {
+    matrix.rows.push_back( entry.first );
+    matrix.cols.push_back( entry.second.first );
+    matrix.vals.push_back( entry.second.second );
+
+    matrix.cols.push_back( entry.first );
+    matrix.rows.push_back( entry.second.first );
+    matrix.vals.push_back( entry.second.second );
+  }
+}
+
 template <std::graph::adjacency_list G, class triplet_matrix_t>
 void convert_csr(triplet_matrix_t& matrix, G&& g, std::graph::vertex_id_t<G>& max_id) {
   using vertex_id_type = std::graph::vertex_id_t<G>;
@@ -63,7 +93,6 @@ void convert_csr(triplet_matrix_t& matrix, G&& g, std::graph::vertex_id_t<G>& ma
       indices    = std::vector<vertex_id_type>();
     }
 
-    std::cout << "Max id " << max_id << std::endl;
     //std::vector<bool> vtxExists( max_id + 1, false );
     vertex_id_type last_idx = 0;
     for (auto& idx : matrix.rows) {
