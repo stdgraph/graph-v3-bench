@@ -13,59 +13,68 @@ int main(int argc, char** argv) {
 
   // ... I/O parameters, mtx, etc.
   parameters_t parameters(argc, argv);
-
-  std::filesystem::path graph = parameters.matrix_filename;
-  std::cout << "Graph path: " << graph << std::endl;
-
-  if (!std::filesystem::exists(graph)) {
-    std::cerr << "Error: File not found at path " << graph << std::endl;
-    return 1;
-  }
-
-  using IdxType = int64_t;
-  using ValType = int;
+  using IdxType = uint32_t;
+  using EIdxType = uint32_t;
+  using ValType = int32_t;
   triplet_matrix<IdxType, ValType> matrix;
+  IdxType max_id;
 
-  try {
-    {
-      std::vector<std::string> metrics;
-      graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { load_mat_file(graph, matrix); };
-
-      // Benchmark: simple interface.
-      bench.execute(f);
-      std::cout << "Matrix Read Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
-    }
-  } catch (const std::exception& e) {
-    std::cerr << "Exception caught: " << e.what() << std::endl;
-    return 1;
+  if (parameters.read_binary) {
+    max_id = read_binary<EIdxType>(matrix, parameters.binary_filename);
   }
-  std::cout << "Matrix loaded successfully: " << parameters.matrix_dataset << std::endl;
+  else {
+    std::filesystem::path graph = parameters.matrix_filename;
+    std::cout << "Graph path: " << graph << std::endl;
 
-  if (parameters.need_undirected) {
+    if (!std::filesystem::exists(graph)) {
+      std::cerr << "Error: File not found at path " << graph << std::endl;
+      return 1;
+    }
     try {
-      std::vector<std::string> metrics;
-      graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { make_symmetric(matrix); };
+      {
+        std::vector<std::string> metrics;
+        graphbench::state        bench(metrics, 1);
+        auto                     f = [&]() -> void { load_mat_file(graph, matrix); };
 
-      bench.execute(f);
-      std::cout << "Make Symmetric Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
+        // Benchmark: simple interface.
+        bench.execute(f);
+        std::cout << "Matrix Read Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
+      }
     } catch (const std::exception& e) {
       std::cerr << "Exception caught: " << e.what() << std::endl;
       return 1;
     }
-  }
+    std::cout << "Matrix loaded successfully: " << parameters.matrix_dataset << std::endl;
 
-  using graph_type     = std::graph::container::compressed_graph<ValType, IdxType, void, IdxType, IdxType>;
-  using vertex_id_type = std::graph::vertex_id_t<graph_type>;
+    if (parameters.need_undirected) {
+      try {
+        std::vector<std::string> metrics;
+        graphbench::state        bench(metrics, 1);
+        auto                     f = [&]() -> void { make_symmetric<EIdxType>(matrix); };
+
+        bench.execute(f);
+        std::cout << "Make Symmetric Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
+      } catch (const std::exception& e) {
+        std::cerr << "Exception caught: " << e.what() << std::endl;
+        return 1;
+      }
+    }
+
+    if (parameters.write_binary) {
+      write_binary<EIdxType>(matrix, parameters.binary_filename);
+    }
+  }
+  std::cout << "Finished matrix processing" << std::endl;
+
+  using graph_type     = graph::container::compressed_graph<ValType, IdxType, void, IdxType, EIdxType>;
+  using vertex_id_type = graph::vertex_id_t<graph_type>;
 
   graph_type g;
-  vertex_id_type max_id;
   try {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { convert_csr(matrix, g, max_id); };
+      auto                     f = [&]() -> void { sort_edges<EIdxType>(matrix); convert_csr(matrix, g); };
 
       // Benchmark: simple interface.
       bench.execute(f);

@@ -1,7 +1,9 @@
 set(SOURCES
   example.cpp
-  bfs.cpp
   csr_conversion.cpp
+  bfs.cpp
+  cc.cpp
+  sssp.cpp
 )
 
 foreach(SOURCE IN LISTS SOURCES)
