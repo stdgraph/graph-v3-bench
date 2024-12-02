@@ -90,7 +90,6 @@ int main(int argc, char** argv) {
       graphbench::state        bench(metrics, parameters.num_runs);
       auto                     f = [&]() -> void {
         int count = graph::triangle_count(g);
-        std::cout << count << " triangles" << std::endl;
       };
 
       // Benchmark: simple interface.
