@@ -4,6 +4,7 @@ set(SOURCES
   bfs.cpp
   cc.cpp
   sssp.cpp
+  tc.cpp
 )
 
 foreach(SOURCE IN LISTS SOURCES)

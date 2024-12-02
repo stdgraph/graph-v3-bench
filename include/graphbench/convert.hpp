@@ -181,7 +181,9 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
       for ( EIdxType i = 0; i < indices.size(); ++i ) { //iota not working?
         indices[i] = i;
       }
-      std::sort(indices.begin(), indices.end(), [&](auto& a, auto& b) { return matrix.rows[a] < matrix.rows[b]; });
+      std::sort(indices.begin(), indices.end(), [&](auto& a, auto& b) {
+        if ( matrix.rows[a] != matrix.rows[b] ) { return matrix.rows[a] < matrix.rows[b]; }
+        return matrix.cols[a] < matrix.cols[b];} );
       std::vector<id_type> reordered(indices.size());
       for (auto&& [first, second] : std::ranges::zip_view(reordered, indices)) {
         first = matrix.rows[second];
@@ -223,7 +225,7 @@ void convert_csr(triplet_matrix_t& matrix, G&& g) {
   auto zip_view   = std::views::zip(matrix.rows, matrix.cols, matrix.vals);
   using zip_value = std::ranges::range_value_t<decltype(zip_view)>; // std::tuple<vertex_id_type&, vertex_id_type&, val_type&>
 
-  using edge_desc = graph::edge_descriptor<vertex_id_type, true, void, val_type>;
+  using edge_desc = graph::edge_info<vertex_id_type, true, void, val_type>;
   auto edge_proj  = [](const zip_value& val) -> edge_desc {
     return edge_desc{std::get<0>(val), std::get<1>(val), std::get<2>(val)};
   };
