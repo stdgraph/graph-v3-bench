@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
       }
     }
   }
-  using graph_type     = graph::container::compressed_graph<ValType, IdxType, void, IdxType, EIdxType>;
+  using graph_type     = graph::container::compressed_graph<void, void, void, IdxType, EIdxType>;
   using vertex_id_type = graph::vertex_id_t<graph_type>;
 
   graph_type g;

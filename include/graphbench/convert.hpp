@@ -151,7 +151,7 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
     }
 
     if (permute) {
-      std::vector<id_type> count(max_id + 1, 0);
+      std::vector<EIdxType> count(max_id + 1, 0);
       for (auto&& entry : std::views::zip(matrix.rows, matrix.cols)){
         ++count[std::get<0>(entry)];
         ++count[std::get<1>(entry)];
@@ -217,7 +217,7 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
 }
 
 template <graph::adjacency_list G, class triplet_matrix_t>
-void convert_csr(triplet_matrix_t& matrix, G&& g) {
+void convert_csr(triplet_matrix_t& matrix, G&& g, int successors = 0) {
   using vertex_id_type = graph::vertex_id_t<G>;
   using vals_type = decltype(matrix.vals);
   using val_type   = std::ranges::range_value_t<vals_type>;
@@ -230,7 +230,22 @@ void convert_csr(triplet_matrix_t& matrix, G&& g) {
     return edge_desc{std::get<0>(val), std::get<1>(val), std::get<2>(val)};
   };
 
-  g.load_edges(zip_view, edge_proj);
+  if (successors > 0) {
+    auto successor_filter = [](const zip_value& val) {
+      return std::get<0>(val) < std::get<1>(val);
+    };
+    
+    g.load_edges(zip_view | std::views::filter(successor_filter), edge_proj );
+  }
+  else if (successors < 0) {
+    auto predecessor_filter = [](const zip_value& val) {
+      return std::get<0>(val) > std::get<1>(val);
+    };
+    
+    g.load_edges(zip_view | std::views::filter(predecessor_filter), edge_proj );
+  }
+  else {
+    g.load_edges(zip_view, edge_proj);
+  }
 }
-
 } // namespace graphbench

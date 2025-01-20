@@ -62,8 +62,15 @@ int main(int argc, char** argv) {
         return 1;
       }
     }
+    
+    if (parameters.write_binary) {
+      write_binary<EIdxType>(matrix, parameters.binary_filename);
+    }
   }
-  using graph_type     = graph::container::compressed_graph<ValType, IdxType, void, IdxType, EIdxType>;
+
+  std::cout << "Finished matrix processing" << std::endl;
+  
+  using graph_type     = graph::container::compressed_graph<void, void, void, IdxType, EIdxType>;
   using vertex_id_type = graph::vertex_id_t<graph_type>;
 
   graph_type g;
@@ -71,7 +78,7 @@ int main(int argc, char** argv) {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { max_id = sort_edges<EIdxType>(matrix); convert_csr(matrix, g); };
+      auto                     f = [&]() -> void { max_id = sort_edges<EIdxType>(matrix, 1); convert_csr(matrix, g, 1); };
 
       // Benchmark: simple interface.
       bench.execute(f);
@@ -83,24 +90,24 @@ int main(int argc, char** argv) {
   }
 
   std::cout << "CSR converted successfully" << std::endl;
-  
+  size_t count = 0;
   try {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, parameters.num_runs);
       auto                     f = [&]() -> void {
-        int count = graph::triangle_count(g);
+        count = graph::triangle_count(g);
       };
 
       // Benchmark: simple interface.
       bench.execute(f);
       std::cout << "TC Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
     }
+    std::cout << count << " triangles" << std::endl;
   } catch (const std::exception& e) {
     std::cerr << "Exception caught: " << e.what() << std::endl;
     return 1;
-    }
-
-      
+  }
+    
   return 0;
 }
