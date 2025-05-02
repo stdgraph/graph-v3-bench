@@ -7,6 +7,12 @@ set(SOURCES
   tc.cpp
 )
 
+
+if (ENABLE_BGL)
+  message("enabling bgl")
+  add_compile_definitions(ENABLE_BGL)
+endif()
+
 foreach(SOURCE IN LISTS SOURCES)
   get_filename_component(BENCHMARK "${SOURCE}" NAME_WLE)
   add_executable(${BENCHMARK} "${SOURCE}")

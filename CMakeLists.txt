@@ -4,9 +4,9 @@
 cmake_minimum_required (VERSION 3.20)
 
 # Set the project name to your project name, my project isn't very descriptive
-set(GRAPH_BENCH_VERSION 0.1.0)
+set(GRAPH_BENCH_VERSION 0.2.0)
 project("graph-bench" 
-    VERSION 0.1.0
+    VERSION 0.2.0
     LANGUAGES CXX
     DESCRIPTION "Benchmarking utility for graph-v2"
     HOMEPAGE_URL "https://github.com/stdgraph/graph-v2-bench"
@@ -23,6 +23,7 @@ include(${PROJECT_SOURCE_DIR}/cmake/FetchFastMTX.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv2.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchCXXOPTS.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchFMT.cmake)
+include(${PROJECT_SOURCE_DIR}/cmake/FetchNWGraph.cmake)
 
 add_library(${CMAKE_PROJECT_NAME} INTERFACE)
 target_link_libraries(${CMAKE_PROJECT_NAME} INTERFACE fmt::fmt)
@@ -33,11 +34,16 @@ target_include_directories(${CMAKE_PROJECT_NAME}
     INTERFACE ${FAST_MTX_INCLUDE_DIR}
     INTERFACE ${GRAPHV2_INCLUDE_DIR}
     INTERFACE ${FMT_INCLUDE_DIR}/include/
+    INTERFACE ${NWGRAPH_INCLUDE_DIR}
+    if(ENABLE_BGL)
+        INTERFACE ${BGL_INCLUDE_DIR}
+    endif()
 )
 
 target_link_directories(${CMAKE_PROJECT_NAME} 
     INTERFACE ${FAST_MTX_INCLUDE_DIR}
     INTERFACE ${GRAPHV2_INCLUDE_DIR}
+    INTERFACE ${NWGRAPH_INCLUDE_DIR}
 )
 
 add_subdirectory(benchmarks)

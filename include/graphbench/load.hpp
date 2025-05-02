@@ -42,6 +42,9 @@ void load_vec_file(const std::filesystem::path& p, array_matrix_t& matrix) {
   {
     std::ifstream f(p);
     fast_matrix_market::read_matrix_market_array(f, matrix.nrows, matrix.ncols, matrix.vals, fast_matrix_market::row_major);
+    for ( auto& v : matrix.vals) {
+      --v;
+    }
   }
 }
 

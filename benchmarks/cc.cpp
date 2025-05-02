@@ -67,11 +67,16 @@ int main(int argc, char** argv) {
   using vertex_id_type = graph::vertex_id_t<graph_type>;
 
   graph_type g;
+  graph_type g_t;
   try {
     {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, 1);
-      auto                     f = [&]() -> void { max_id = sort_edges<EIdxType>(matrix); convert_csr(matrix, g); };
+      auto                     f = [&]() -> void { max_id = sort_edges<EIdxType>(matrix);
+	                                           convert_csr(matrix, g);
+						   std::swap(matrix.rows,matrix.cols);
+						   sort_edges<EIdxType>(matrix);
+				                   convert_csr(matrix, g_t);};
 
       // Benchmark: simple interface.
       bench.execute(f);
@@ -89,12 +94,15 @@ int main(int argc, char** argv) {
       std::vector<std::string> metrics;
       graphbench::state        bench(metrics, parameters.num_runs);
       std::vector<size_t> component(max_id + 1);
+      int components;
       auto                     f = [&]() -> void {
-        graph::connected_components(g, component);
+        //graph::connected_components(g, component);	
+	//components = graph::afforest_weak(g, g_t, component);
       };
 
       // Benchmark: simple interface.
       bench.execute(f);
+      std::cout << components << " components" << std::endl;
       std::cout << "CC Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
     }
   } catch (const std::exception& e) {

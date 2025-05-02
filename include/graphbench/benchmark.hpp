@@ -11,7 +11,7 @@ public:
   template <typename func_t>
   void execute(func_t& f) {
     start();
-    for (int i = 0; i < m_num_runs; ++i)
+    for (size_t i = 0; i < m_num_runs; ++i)
       f();
     stop();
   }

@@ -169,9 +169,10 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
         perm[indices[i]] = i;
       }
       
-      for (auto&& entry : std::views::zip(matrix.rows, matrix.cols)){
+      for (auto&& entry : std::views::zip(matrix.rows, matrix.cols, matrix.vals)){
         std::get<0>(entry) = perm[std::get<0>(entry)];
         std::get<1>(entry) = perm[std::get<1>(entry)];
+	std::get<2>(entry) = perm[std::get<2>(entry)];
       }
     }
 
@@ -225,6 +226,10 @@ void convert_csr(triplet_matrix_t& matrix, G&& g, int successors = 0) {
   auto zip_view   = std::views::zip(matrix.rows, matrix.cols, matrix.vals);
   using zip_value = std::ranges::range_value_t<decltype(zip_view)>; // std::tuple<vertex_id_type&, vertex_id_type&, val_type&>
 
+  zip_value prev = {matrix.rows.back(), matrix.cols.back(), matrix.vals.back()};
+  auto uniq_filter = [&](const zip_value& val) {
+		       if ( std::get<0>(val) == std::get<0>(prev) && std::get<1>(val) == std::get<1>(prev) ) { return false; } else { std::get<0>(prev) = std::get<0>(val); std::get<1>(prev) = std::get<1>(val); return true; } 
+  };
   using edge_desc = graph::edge_info<vertex_id_type, true, void, val_type>;
   auto edge_proj  = [](const zip_value& val) -> edge_desc {
     return edge_desc{std::get<0>(val), std::get<1>(val), std::get<2>(val)};
@@ -235,14 +240,14 @@ void convert_csr(triplet_matrix_t& matrix, G&& g, int successors = 0) {
       return std::get<0>(val) < std::get<1>(val);
     };
     
-    g.load_edges(zip_view | std::views::filter(successor_filter), edge_proj );
+    g.load_edges(zip_view | std::views::filter(successor_filter) | std::views::filter(uniq_filter), edge_proj );
   }
   else if (successors < 0) {
     auto predecessor_filter = [](const zip_value& val) {
       return std::get<0>(val) > std::get<1>(val);
     };
     
-    g.load_edges(zip_view | std::views::filter(predecessor_filter), edge_proj );
+    g.load_edges(zip_view | std::views::filter(predecessor_filter) | std::views::filter(uniq_filter), edge_proj );
   }
   else {
     g.load_edges(zip_view, edge_proj);
