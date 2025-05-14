@@ -19,6 +19,7 @@
 #endif
 
 #include "nwgraph/algorithms/dijkstra.hpp"
+#include "nwgraph/algorithms/delta_stepping.hpp"
 #include "nwgraph/edge_list.hpp"
 #include "nwgraph/adjacency.hpp"
 #include "nwgraph/util/make_priority_queue.hpp"
@@ -243,9 +244,10 @@ int main(int argc, char** argv) {
 
       // Benchmark: simple interface.
       bench.execute(f);
-      std::cout << "SSSP Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
+      auto time = bench.get_elapsed_time_ms();
+      std::cout << "SSSP_Dijkstra Elapsed Time: " << time << " (ms)" << std::endl;
       if ( log.is_open() ) {
-          log << "SSSP,GRAPHV2," << (parameters.run_title.empty() ? "" : parameters.run_title)
+          log << "SSSP_Dijkstra,GRAPHV2," << (parameters.run_title.empty() ? "" : parameters.run_title)
           << ","<< parameters.gap_trials << "," << time << std::endl;
         }
     }
@@ -265,8 +267,11 @@ int main(int argc, char** argv) {
   graph_t boost_g;
   std::vector<Edge> edge_list;
   std::vector<distance_t> weights;
+  std::cout << "Reserving" << std::endl;
   edge_list.reserve(M);
+  std::cout << "reserved edge_list" << std::endl;
   weights.reserve(M);
+  std::cout << "reserved weight" << std::endl;
 
   try {
     for (IdxType uid = 0; uid <= max_id; ++uid) {
@@ -275,8 +280,14 @@ int main(int argc, char** argv) {
         weights.push_back(weight(uv));
       }
     }
-
+    std::cout << "done push back" << std::endl;
+    if (!parameters.verify && parameters.skip_nwgraph) {
+      //g.clear();
+      std::cout << "try to clear memory of g" << std::endl;
+      std::exchange(g, {});
+    }
     graph_t temp(boost::edges_are_sorted, edge_list.begin(), edge_list.end(), &weights[0], max_id + 1);
+    std::cout << "created temp" << std::endl;
     std::exchange(edge_list, {});
     boost_g.assign(temp);
   } catch (const std::exception& e) {
@@ -324,14 +335,15 @@ int main(int argc, char** argv) {
 
         // Benchmark: simple interface.
         bench.execute(f);
-        std::cout << "SSSP Elapsed Time: " << bench.get_elapsed_time_ms() << " (ms)" << std::endl;
+        auto time = bench.get_elapsed_time_ms();
+        std::cout << "SSSP_Dijkstra Elapsed Time: " << time << " (ms)" << std::endl;
         if ( log.is_open() ) {
-          log << "SSSP,BGL," << (parameters.run_title.empty() ? "" : parameters.run_title)
+          log << "SSSP_Dijkstra,BGL," << (parameters.run_title.empty() ? "" : parameters.run_title)
           << ","<< parameters.gap_trials << "," << time << std::endl;
         }
       }
     } catch (const std::exception& e) {
-      std::cerr << "Exception caught in BGL SSSP: " << e.what() << std::endl;
+      std::cerr << "Exception caught in BGL SSSP_Dijkstra: " << e.what() << std::endl;
       return 1;
     }
     std::exchange(boost_g, {});
@@ -362,7 +374,7 @@ int main(int argc, char** argv) {
         return 1;
     }
   
-    std::cout << "Starting NWGraph SSSP" << std::endl;
+    std::cout << "Starting NWGraph SSSP_Dijkstra" << std::endl;
     try {
       auto nw_weight = [](auto& e) -> auto& { return std::get<1>(e); };
       auto source_id = source_vec.vals.begin();
@@ -391,14 +403,54 @@ int main(int argc, char** argv) {
         // Benchmark: simple interface.
         bench.execute(f);
         auto time = bench.get_elapsed_time_ms();
-        std::cout << "SSSP Elapsed Time: " << time << " (ms)" << std::endl;
+        std::cout << "SSSP_Dijkstra Elapsed Time: " << time << " (ms)" << std::endl;
         if ( log.is_open() ) {
-          log << "SSSP,NWGRAPH," << (parameters.run_title.empty() ? "" : parameters.run_title)
+          log << "SSSP_Dijkstra,NWGRAPH," << (parameters.run_title.empty() ? "" : parameters.run_title)
           << ","<< parameters.gap_trials << "," << time << std::endl;
         }
       }
     } catch (const std::exception& e) {
-      std::cerr << "Exception caught in NWGRAPH SSSP: " << e.what() << std::endl;
+      std::cerr << "Exception caught in NWGRAPH SSSP_Dijkstra: " << e.what() << std::endl;
+        return 1;
+    }
+
+    std::cout << "Starting NWGraph SSSP_DeltaStep" << std::endl;
+    try {
+      auto nw_weight = [](auto& e) -> auto& { return std::get<1>(e); };
+      auto source_id = source_vec.vals.begin();
+      int source_num = 1;
+      
+      auto f = [&] -> void {
+        auto distance = nw::graph::delta_stepping<distance_t>(nw_g, *source_id, parameters.delta, nw_weight);
+        if ( parameters.verify ) {
+          SSSPVerifier(g, *source_id, std::forward<decltype(distance)>(distance), verify_verbose, weight, source_num++ );
+        }
+        ++source_id;
+      };
+  
+      if (parameters.warmup_cache) {
+        for (size_t i = 0; i < parameters.gap_trials; ++i) {
+          f();
+        }
+      }
+  
+      for (size_t i = 0; i < parameters.num_runs; ++i) {
+        std::vector<std::string> metrics;
+        graphbench::state        bench(metrics, std::min(parameters.gap_trials, source_vec.vals.size()));
+        
+        source_id = source_vec.vals.begin();
+  
+        // Benchmark: simple interface.
+        bench.execute(f);
+        auto time = bench.get_elapsed_time_ms();
+        std::cout << "SSSP_Dijkstra Elapsed Time: " << time << " (ms)" << std::endl;
+        if ( log.is_open() ) {
+          log << "SSSP_DeltaStep,NWGRAPH," << (parameters.run_title.empty() ? "" : parameters.run_title)
+          << ","<< parameters.gap_trials << "," << time << std::endl;
+        }
+      }
+    } catch (const std::exception& e) {
+      std::cerr << "Exception caught in NWGRAPH SSSP_DeltaStep: " << e.what() << std::endl;
         return 1;
     }
   }

@@ -113,7 +113,6 @@ int main(int argc, char** argv) {
   std::exchange(matrix.vals, {});
   std::exchange(matrix.cols, {});
   std::exchange(matrix.rows, {});
-  
 
   size_t count = 0;
   if (!parameters.skip_graphv2) {
@@ -140,7 +139,7 @@ int main(int argc, char** argv) {
       } 
     }
   } catch (const std::exception& e) {
-    std::cerr << "Exception caught: " << e.what() << std::endl;
+    std::cerr << "Exception caught in GRAPHV2 TC: " << e.what() << std::endl;
     return 1;
   }
   }

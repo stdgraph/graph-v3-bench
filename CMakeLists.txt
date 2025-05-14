@@ -40,10 +40,4 @@ target_include_directories(${CMAKE_PROJECT_NAME}
     endif()
 )
 
-target_link_directories(${CMAKE_PROJECT_NAME} 
-    INTERFACE ${FAST_MTX_INCLUDE_DIR}
-    INTERFACE ${GRAPHV2_INCLUDE_DIR}
-    INTERFACE ${NWGRAPH_INCLUDE_DIR}
-)
-
 add_subdirectory(benchmarks)

@@ -21,6 +21,7 @@ struct parameters_t {
   bool             read_binary = false;
   std::size_t      gap_trials = std::numeric_limits<std::size_t>::max();
   std::size_t      num_runs = 1;
+  std::size_t      delta = 2;
   bool             skip_graphv2 = false;
   bool             skip_bgl = false;
   bool             skip_nwgraph = false;
@@ -48,6 +49,8 @@ struct parameters_t {
            cxxopts::value<std::size_t>()->default_value(std::to_string(gap_trials))) // modify gap trials
           ("n,num_runs", "Number of iterations to benchmark for.",
            cxxopts::value<std::size_t>()->default_value(std::to_string(num_runs))) // num_runs
+          ("delta", "Delta stepping parameter",
+           cxxopts::value<std::size_t>()->default_value(std::to_string(delta))) // delta stepping parameter
           ("skipgraphv2", "Skip GraphV2") // skip graphv2
           ("skipbgl", "Skip BGL") // skip bgl
           ("skipnwgraph", "Skip NWGraph") // skip nwgraph;
@@ -113,6 +116,10 @@ struct parameters_t {
 
     if (result.count("num_runs") == 1) {
       num_runs = result["num_runs"].as<std::size_t>();
+    }
+
+    if (result.count("delta") == 1) {
+      delta = result["delta"].as<std::size_t>();
     }
 
     if (result.count("skipgraphv2") == 1) {
