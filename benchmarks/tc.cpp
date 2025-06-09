@@ -186,10 +186,7 @@ int main(int argc, char** argv) {
         std::pair<boost::graph_traits<graph_t>::out_edge_iterator,
                  boost::graph_traits<graph_t>::out_edge_iterator>
             v_neighbors = boost::out_edges(v, boost_g);
-            
-            /*auto u_neighbors2 = boost::out_edges(u, boost_g);
-            auto i2 = u_neighbors2.first;
-            i2 += (i - u_neighbors.first);*/
+                        
             auto i2 = i;
             auto j = v_neighbors.first;
             auto je = v_neighbors.second;
@@ -201,7 +198,7 @@ int main(int argc, char** argv) {
                 ++i2;
               } else if (wid2 < wid1) {
                 ++j;
-	      } else {
+	            } else {
                 ++triangles;
                 ++i2;
                 ++j;
@@ -209,12 +206,7 @@ int main(int argc, char** argv) {
             }
             ++i;
       }
-      /*for (auto it = edge_range.first; it != edge_range.second; ++it) {
-          int col = boost::target(*it, boost_g);
-          std::cout << col << std::endl;
-      }*/
     }
-    //std::cout << "finish tc" << std::endl;
     return triangles;
     };
 

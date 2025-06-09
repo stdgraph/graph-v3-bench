@@ -26,7 +26,7 @@
 // NWGraph BFS-based connected component algorithm without std::for_each
 // This should work but I think there is bug in bfs_edge_range3
 template <nw::graph::adjacency_list_graph Graph, typename T>
-auto nw_bgl_cc(Graph& A, std::vector<T>& component_ids) {
+auto nw_bfs_cc(Graph& A, std::vector<T>& component_ids) {
   size_t         N                        = A.size();
   std::vector<bool> visited(N, false);
   T component_counter = 0;
@@ -150,23 +150,26 @@ int main(int argc, char** argv) {
         
         bench.execute(f);
         auto time = bench.get_elapsed_time_ms();
-        std::cout << "BFS_CC Elapsed Time: " << time <<
+        std::cout << "DFS_CC Elapsed Time: " << time <<
         " (ms), components: " << components << std::endl;
         if ( log.is_open() ) {
-          log << "BFS_CC,GRAPHV2," << (parameters.run_title.empty() ? "" : parameters.run_title)
+          log << "DFS_CC,GRAPHV2," << (parameters.run_title.empty() ? "" : parameters.run_title)
           << ","<< parameters.gap_trials << "," << time << "," << components << std::endl;
         }
       }
     } catch (const std::exception& e) {
-      std::cerr << "Exception caught in GRAPHV2 BFS_CC: " << e.what() << std::endl;
+      std::cerr << "Exception caught in GRAPHV2 DFS_CC: " << e.what() << std::endl;
       return 1;
     }
     try {
       std::vector<size_t> component(max_id + 1);
       auto                     f = [&]() -> void {
-        //components = graph::connected_components(g, component);	
-	      components = graph::afforest(g, component);
-        //components = graph::afforest_weak(g, g_t, component)
+	      graph::afforest(g, component);
+        std::unordered_set<IdxType> componentIds;
+        for (IdxType vtx = 0; vtx < max_id + 1; ++vtx) {
+          componentIds.insert(component[vtx]);
+        }
+        components = componentIds.size();
       };
       if (parameters.warmup_cache) {
         f();
@@ -202,9 +205,9 @@ int main(int argc, char** argv) {
     try {
       std::vector<Edge> edge_list;
       for (IdxType uid = 0; uid <= max_id; ++uid) {
-	      for (auto&& [vid, uv] : graph::views::incidence(g, uid)) {
-	        edge_list.push_back(std::make_pair(uid, vid));
-	      }
+	for (auto&& [vid, uv] : graph::views::incidence(g, uid)) {
+	  edge_list.push_back(std::make_pair(uid, vid));
+	}
       }
       
       graph_t temp(boost::edges_are_sorted, edge_list.begin(), edge_list.end(), max_id + 1);
@@ -304,25 +307,11 @@ int main(int argc, char** argv) {
     try {
       auto f = [&] -> void {
         auto component = nw::graph::afforest(std::execution::seq, nw_g, nw_gt);
-        IdxType target_id = 0;
-        std::map<IdxType,IdxType> reindex;
+        std::unordered_set<IdxType> componentIds;
         for (IdxType vtx = 0; vtx < max_id + 1; ++vtx) {
-          if(!reindex.empty()) {
-            auto it = reindex.find(component[vtx].load());
-            if (it != reindex.end()) {
-              component[vtx].store((*it).second);
-            }
-          } else if (component[vtx].load() == target_id) {
-            ++target_id;
-          } else if(component[vtx].load() > target_id) {
-            reindex.insert(std::pair(component[vtx].load(), target_id));
-            component[vtx].store(target_id);
-            ++target_id;
-          }
+          componentIds.insert(component[vtx].load());
         }
-        components = target_id;
-        //auto ret = std::max_element(component.begin(), component.end());
-        //components = ret->load();
+        components = componentIds.size();
       };
 
       if (parameters.warmup_cache) {

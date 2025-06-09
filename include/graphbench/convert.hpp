@@ -172,7 +172,7 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
       for (auto&& entry : std::views::zip(matrix.rows, matrix.cols, matrix.vals)){
         std::get<0>(entry) = perm[std::get<0>(entry)];
         std::get<1>(entry) = perm[std::get<1>(entry)];
-	std::get<2>(entry) = perm[std::get<2>(entry)];
+	      std::get<2>(entry) = perm[std::get<2>(entry)];
       }
     }
 
