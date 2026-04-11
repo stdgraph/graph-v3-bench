@@ -6,7 +6,6 @@
 #include <numeric>
 
 #include <fast_matrix_market/fast_matrix_market.hpp>
-#include <graph/graph.hpp>
 
 namespace graphbench {
 

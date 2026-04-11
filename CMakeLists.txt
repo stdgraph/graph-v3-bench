@@ -23,21 +23,32 @@ include(${PROJECT_SOURCE_DIR}/cmake/FetchFastMTX.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv2.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchCXXOPTS.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/FetchFMT.cmake)
-include(${PROJECT_SOURCE_DIR}/cmake/FetchNWGraph.cmake)
+
+option(ENABLE_NWGRAPH "Enable NWGraph benchmarks" OFF)
+if(ENABLE_NWGRAPH)
+    include(${PROJECT_SOURCE_DIR}/cmake/FetchNWGraph.cmake)
+endif()
+
+option(ENABLE_GRAPHV3 "Enable graph-v3 benchmarks" OFF)
+if(ENABLE_GRAPHV3)
+    include(${PROJECT_SOURCE_DIR}/cmake/FetchGraphv3.cmake)
+endif()
 
 add_library(${CMAKE_PROJECT_NAME} INTERFACE)
 target_link_libraries(${CMAKE_PROJECT_NAME} INTERFACE fmt::fmt)
 
-target_include_directories(${CMAKE_PROJECT_NAME} 
+target_include_directories(${CMAKE_PROJECT_NAME}
     INTERFACE ${PROJECT_SOURCE_DIR}/include/
     INTERFACE ${CXXOPTS_INCLUDE_DIR}
     INTERFACE ${FAST_MTX_INCLUDE_DIR}
     INTERFACE ${GRAPHV2_INCLUDE_DIR}
     INTERFACE ${FMT_INCLUDE_DIR}/include/
-    INTERFACE ${NWGRAPH_INCLUDE_DIR}
     if(ENABLE_BGL)
         INTERFACE ${BGL_INCLUDE_DIR}
     endif()
 )
+if(ENABLE_NWGRAPH)
+    target_include_directories(${CMAKE_PROJECT_NAME} INTERFACE ${NWGRAPH_INCLUDE_DIR})
+endif()
 
 add_subdirectory(benchmarks)

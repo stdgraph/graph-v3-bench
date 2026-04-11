@@ -1,5 +1,6 @@
 #include <graphbench/load.hpp>
 #include <graphbench/convert.hpp>
+#include <graphbench/convert_graphv2.hpp>
 #include <graphbench/parameters.hpp>
 #include <graphbench/benchmark.hpp>
 #include <utility>

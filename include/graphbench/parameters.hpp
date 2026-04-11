@@ -23,6 +23,7 @@ struct parameters_t {
   std::size_t      num_runs = 1;
   std::size_t      delta = 2;
   bool             skip_graphv2 = false;
+  bool             skip_graphv3 = false;
   bool             skip_bgl = false;
   bool             skip_nwgraph = false;
   bool             verify = false;
@@ -52,6 +53,7 @@ struct parameters_t {
           ("delta", "Delta stepping parameter",
            cxxopts::value<std::size_t>()->default_value(std::to_string(delta))) // delta stepping parameter
           ("skipgraphv2", "Skip GraphV2") // skip graphv2
+          ("skipgraphv3", "Skip GraphV3") // skip graphv3
           ("skipbgl", "Skip BGL") // skip bgl
           ("skipnwgraph", "Skip NWGraph") // skip nwgraph;
           ("v,verify", "Verifier"); // GAP verifier
@@ -124,6 +126,9 @@ struct parameters_t {
 
     if (result.count("skipgraphv2") == 1) {
       skip_graphv2 = true;
+    }
+    if (result.count("skipgraphv3") == 1) {
+      skip_graphv3 = true;
     }
     if (result.count("skipbgl") == 1) {
       skip_bgl = true;
