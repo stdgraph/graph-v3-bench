@@ -46,9 +46,10 @@ void run_graphv3_sssp(
     try {
       auto source_id = source_vec.vals.begin();
       std::vector<distance_t> distances(max_id + 1);
+      auto distance_fn = graph::container_value_fn(distances);
       auto f = [&]() -> void {
         graph::init_shortest_paths(g, distances);
-        graph::dijkstra_shortest_distances(g, *source_id, distances, weight);
+        graph::dijkstra_shortest_distances(g, *source_id, distance_fn, weight);
         ++source_id;
       };
 

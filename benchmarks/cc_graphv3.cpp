@@ -39,8 +39,9 @@ void run_graphv3_cc(
     std::cout << "Starting GRAPHV3 DFS_CC" << std::endl;
     try {
       std::vector<IdxType> component(max_id + 1);
+      auto component_fn = graph::container_value_fn(component);
       auto f = [&]() -> void {
-        components = graph::connected_components(g, component);
+        components = graph::connected_components(g, component_fn);
       };
       if (parameters.warmup_cache) f();
       for (size_t i = 0; i < parameters.num_runs; ++i) {
