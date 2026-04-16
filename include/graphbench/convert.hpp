@@ -26,100 +26,74 @@ void write_binary(triplet_matrix_t& matrix, std::string &filename) {
 
 template <class EIdxType, class triplet_matrix_t>
 auto read_binary(triplet_matrix_t& matrix, std::string &filename) {
-  using id_type   = decltype(matrix.rows)::value_type;
+  using id_type  = decltype(matrix.rows)::value_type;
   using val_type = decltype(matrix.vals)::value_type;
 
   std::ifstream fin(filename, std::ios::binary);
-  id_type buf;
   EIdxType size;
-  val_type val;
-  id_type max_id = 0;
-  fin.read(reinterpret_cast<char *>(&size), sizeof(size));
+  fin.read(reinterpret_cast<char*>(&size), sizeof(size));
   matrix.rows.resize(size);
   matrix.cols.resize(size);
   matrix.vals.resize(size);
-  for (EIdxType idx = 0; idx < size; ++idx) {
-    fin.read(reinterpret_cast<char *>(&buf), sizeof(id_type));
-    matrix.rows[idx] = buf;
-    if (buf > max_id) {
-      max_id = buf;
-    }
-  }
-  for (EIdxType idx = 0; idx < size; ++idx) {
-    fin.read(reinterpret_cast<char *>(&buf), sizeof(id_type));
-    matrix.cols[idx] = buf;
-    if (buf > max_id) {
-      max_id = buf;
-    }
-  }
+  fin.read(reinterpret_cast<char*>(matrix.rows.data()), size * sizeof(id_type));
+  fin.read(reinterpret_cast<char*>(matrix.cols.data()), size * sizeof(id_type));
+  fin.read(reinterpret_cast<char*>(matrix.vals.data()), size * sizeof(val_type));
 
-  for (EIdxType idx = 0; idx < size; ++idx) {
-    fin.read(reinterpret_cast<char *>(&val), sizeof(val_type));
-    matrix.vals[idx] = val;
-  }
-  return max_id;
+  id_type max_id = *std::max_element(matrix.rows.begin(), matrix.rows.end());
+  id_type max_col = *std::max_element(matrix.cols.begin(), matrix.cols.end());
+  return std::max(max_id, max_col);
 }
 
 template <class EIdxType, class triplet_matrix_t>
 void make_symmetric(triplet_matrix_t& matrix) {
-  using id_type   = decltype(matrix.rows)::value_type;
+  using id_type  = decltype(matrix.rows)::value_type;
   using val_type = decltype(matrix.vals)::value_type;
-  using target = std::pair<id_type, val_type>;
 
-  id_type max_id = 0;
-  for (auto&& entry : std::views::zip(matrix.rows, matrix.cols)){
-    if ( std::get<0>(entry) > max_id ) {
-      max_id = std::get<0>(entry);
-    }
-    if ( std::get<1>(entry) > max_id ) {
-      max_id = std::get<1>(entry);
-    }
-  }
+  EIdxType original_size = static_cast<EIdxType>(matrix.rows.size());
 
-  auto cmp = [](auto&& a, auto&& b) {return a.first == b.first;};
-  struct Hash {
-   size_t operator() (const target &t ) const {
-     return hasher(t.first);
-   }
-   std::hash<id_type> hasher;
-  };
-
-  using targetset = std::unordered_set<target,Hash,decltype(cmp)>;
-  std::vector<targetset> undirected(max_id+1);
-  EIdxType size = 0;
-  for (auto&& entry : std::views::zip(matrix.rows, matrix.cols, matrix.vals)){
-    if (std::get<1>(entry) < std::get<0>(entry)) {
-      std::swap(std::get<0>(entry), std::get<1>(entry));
-    }
-
-    auto ret = undirected[std::get<0>(entry)].insert(std::pair(std::get<1>(entry), std::get<2>(entry)));
-    if (ret.second) {
-      ++size;
+  // Append the reverse of each non-self-loop edge
+  matrix.rows.reserve(original_size * 2);
+  matrix.cols.reserve(original_size * 2);
+  matrix.vals.reserve(original_size * 2);
+  for (EIdxType i = 0; i < original_size; ++i) {
+    if (matrix.rows[i] != matrix.cols[i]) {
+      matrix.rows.push_back(matrix.cols[i]);
+      matrix.cols.push_back(matrix.rows[i]);
+      matrix.vals.push_back(matrix.vals[i]);
     }
   }
-  
-  matrix.rows = decltype(matrix.rows)();
-  matrix.cols = decltype(matrix.cols)();
-  matrix.vals = decltype(matrix.vals)();
-  matrix.rows.reserve(size*2);
-  matrix.cols.reserve(size*2);
-  matrix.vals.reserve(size*2);
 
-  id_type idx = 0;
-  for (auto&& row : undirected) {
-    for (auto&& col : row) {
-      matrix.rows.push_back( idx );
-      matrix.cols.push_back( col.first );
-      matrix.vals.push_back( col.second );
+  // Sort by (row, col)
+  EIdxType total = static_cast<EIdxType>(matrix.rows.size());
+  std::vector<EIdxType> order(total);
+  std::iota(order.begin(), order.end(), EIdxType(0));
+  std::sort(order.begin(), order.end(), [&](EIdxType a, EIdxType b) {
+    return matrix.rows[a] != matrix.rows[b] ? matrix.rows[a] < matrix.rows[b]
+                                            : matrix.cols[a] < matrix.cols[b];
+  });
 
-      matrix.rows.push_back( col.first );
-      matrix.cols.push_back( idx );
-      matrix.vals.push_back( col.second );
-    }
-    targetset temp;
-    std::swap(temp, row);
-    ++idx;
+  // Apply permutation and deduplicate in one pass
+  std::vector<id_type>  new_rows, new_cols;
+  std::vector<val_type> new_vals;
+  new_rows.reserve(total);
+  new_cols.reserve(total);
+  new_vals.reserve(total);
+
+  id_type prev_r = std::numeric_limits<id_type>::max();
+  id_type prev_c = std::numeric_limits<id_type>::max();
+  for (EIdxType i : order) {
+    id_type r = matrix.rows[i], c = matrix.cols[i];
+    if (r == prev_r && c == prev_c) continue;
+    new_rows.push_back(r);
+    new_cols.push_back(c);
+    new_vals.push_back(matrix.vals[i]);
+    prev_r = r;
+    prev_c = c;
   }
+
+  matrix.rows = std::move(new_rows);
+  matrix.cols = std::move(new_cols);
+  matrix.vals = std::move(new_vals);
 }
 
 template <class EIdxType, class triplet_matrix_t>
@@ -175,33 +149,45 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
       }
     }
 
-    // Sort the matrix by source vertex, if not sorted already.
-    if (!std::ranges::is_sorted(matrix.rows)) {
-      std::vector<EIdxType> indices(matrix.rows.size());
-      for ( EIdxType i = 0; i < indices.size(); ++i ) { //iota not working?
-        indices[i] = i;
-      }
-      std::sort(indices.begin(), indices.end(), [&](auto& a, auto& b) {
-        if ( matrix.rows[a] != matrix.rows[b] ) { return matrix.rows[a] < matrix.rows[b]; }
-        return matrix.cols[a] < matrix.cols[b];} );
-      std::vector<id_type> reordered(indices.size());
-      for (auto&& [first, second] : std::ranges::zip_view(reordered, indices)) {
-        first = matrix.rows[second];
-      }
-      std::swap(matrix.rows, reordered);
-      for (auto&& [first, second] : std::ranges::zip_view(reordered, indices)) {
-        first = matrix.cols[second];
-      }
-      std::swap(matrix.cols, reordered);
-      reordered = std::vector<id_type>();
+    // Sort the matrix by (row, col) using counting sort on the row dimension
+    // followed by per-row sorts on the col dimension. This avoids allocating a
+    // full-size index array and reduces comparisons from O(M log M) to
+    // O(M + N + M*log(avg_degree)).
+    {
+      EIdxType M = static_cast<EIdxType>(matrix.rows.size());
 
-      vals_type reordered2(indices.size());
-      for (auto&& [first, second] : std::ranges::zip_view(reordered2, indices)) {
-        first = matrix.vals[second];
+      // Phase 1: count edges per source row, build prefix-sum offsets
+      std::vector<EIdxType> offsets(static_cast<size_t>(max_id) + 2, 0);
+      for (EIdxType i = 0; i < M; ++i) ++offsets[matrix.rows[i] + 1];
+      for (size_t i = 1; i < offsets.size(); ++i) offsets[i] += offsets[i - 1];
+
+      // Phase 2: scatter into row-grouped order
+      std::vector<id_type>  sr(M), sc(M);
+      vals_type             sv(M);
+      {
+        std::vector<EIdxType> cur(offsets.begin(), offsets.end() - 1);
+        for (EIdxType i = 0; i < M; ++i) {
+          EIdxType p = cur[matrix.rows[i]]++;
+          sr[p] = matrix.rows[i];
+          sc[p] = matrix.cols[i];
+          sv[p] = matrix.vals[i];
+        }
       }
-      std::swap(matrix.vals, reordered2);
-      reordered2 = vals_type();
-      indices    = decltype(indices)();
+
+      // Phase 3: sort within each row by destination (rows are small on average)
+      std::vector<std::pair<id_type, val_type>> row_buf;
+      for (id_type u = 0; u <= max_id; ++u) {
+        EIdxType s = offsets[u], e = offsets[u + 1];
+        if (e - s <= 1) continue;
+        row_buf.resize(e - s);
+        for (EIdxType i = 0; i < e - s; ++i) row_buf[i] = {sc[s + i], sv[s + i]};
+        std::sort(row_buf.begin(), row_buf.end());
+        for (EIdxType i = 0; i < e - s; ++i) { sc[s + i] = row_buf[i].first; sv[s + i] = row_buf[i].second; }
+      }
+
+      matrix.rows = std::move(sr);
+      matrix.cols = std::move(sc);
+      matrix.vals = std::move(sv);
     }
 
     id_type last_idx = 0;

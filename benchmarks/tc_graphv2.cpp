@@ -23,6 +23,7 @@ void run_graphv2_tc(
   // sort_edges with permute=1 (degree-ascending) and convert upper-triangular only
   graph_type g;
   max_id = sort_edges<EIdxType>(matrix, 1);
+  std::cout << "Sorted edges" << std::endl;
   convert_csr(matrix, g, 1);
 
   EIdxType M = static_cast<EIdxType>(matrix.vals.size());
