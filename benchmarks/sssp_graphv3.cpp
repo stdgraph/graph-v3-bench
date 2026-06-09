@@ -26,12 +26,13 @@ void run_graphv3_sssp(
 
   graph_type g;
   try {
-    std::vector<graph::copyable_edge_t<IdxType, ValType>> edges;
-    edges.reserve(M);
-    for (EIdxType i = 0; i < M; ++i) {
-      edges.push_back({matrix.rows[i], matrix.cols[i], matrix.vals[i]});
-    }
-    g.load_edges(edges, std::identity{}, max_id + 1, M);
+    auto zip_view = std::views::zip(matrix.rows, matrix.cols, matrix.vals);
+    using zip_value = std::ranges::range_value_t<decltype(zip_view)>;
+    using edge_desc = graph::copyable_edge_t<IdxType, ValType>;
+    auto edge_proj  = [](const zip_value& val) -> edge_desc {
+      return edge_desc{std::get<0>(val), std::get<1>(val), std::get<2>(val)};
+    };
+    g.load_edges(zip_view, edge_proj, max_id + 1, M);
   } catch (const std::exception& e) {
     std::cerr << "Exception caught in GRAPHV3 SSSP conversion: " << e.what() << std::endl;
     throw;

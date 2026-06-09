@@ -23,12 +23,13 @@ void run_graphv3_tc(
   // matrix already holds the degree-permuted upper-triangular edge list from run_graphv2_tc
   graph_type g;
   try {
-    std::vector<graph::copyable_edge_t<IdxType, void>> edges;
-    edges.reserve(M);
-    for (EIdxType i = 0; i < M; ++i) {
-      edges.push_back({matrix.rows[i], matrix.cols[i]});
-    }
-    g.load_edges(edges, std::identity{}, static_cast<std::size_t>(max_id) + 1, M);
+    auto zip_view = std::views::zip(matrix.rows, matrix.cols);
+    using zip_value = std::ranges::range_value_t<decltype(zip_view)>;
+    using edge_desc = graph::copyable_edge_t<IdxType, void>;
+    auto edge_proj  = [](const zip_value& val) -> edge_desc {
+      return edge_desc{std::get<0>(val), std::get<1>(val)};
+    };
+    g.load_edges(zip_view, edge_proj, static_cast<std::size_t>(max_id) + 1, M);
   } catch (const std::exception& e) {
     std::cerr << "Exception caught in GRAPHV3 TC conversion: " << e.what() << std::endl;
     throw;
