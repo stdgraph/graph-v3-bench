@@ -58,14 +58,14 @@ static bool SSSPVerifier(Graph&& graph, graph::vertex_id_t<Graph> source, Dist&&
 namespace graphbench {
 
 void run_graphv2_sssp(
-    triplet_matrix<size_t, int>& matrix,
-    size_t& max_id,
+    triplet_matrix<uint32_t, int>& matrix,
+    uint32_t& max_id,
     parameters_t& parameters,
-    array_matrix<size_t>& source_vec,
+    array_matrix<uint32_t>& source_vec,
     std::ofstream& log)
 {
-  using IdxType  = size_t;
-  using EIdxType = size_t;
+  using IdxType  = uint32_t;
+  using EIdxType = uint32_t;
   using ValType  = int;
   using graph_type = graph::container::compressed_graph<ValType, void, void, IdxType, EIdxType>;
 

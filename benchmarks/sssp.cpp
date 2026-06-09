@@ -50,18 +50,18 @@ using distance_t = std::uint64_t;
 
 namespace graphbench {
 void run_graphv2_sssp(
-    triplet_matrix<size_t, int>& matrix,
-    size_t& max_id,
+    triplet_matrix<uint32_t, int>& matrix,
+    uint32_t& max_id,
     parameters_t& parameters,
-    array_matrix<size_t>& source_vec,
+    array_matrix<uint32_t>& source_vec,
     std::ofstream& log);
 
 #ifdef ENABLE_GRAPHV3
 void run_graphv3_sssp(
-    triplet_matrix<size_t, int>& matrix,
-    size_t max_id,
+    triplet_matrix<uint32_t, int>& matrix,
+    uint32_t max_id,
     parameters_t& parameters,
-    array_matrix<size_t>& source_vec,
+    array_matrix<uint32_t>& source_vec,
     std::ofstream& log);
 #endif
 }
@@ -70,8 +70,8 @@ int main(int argc, char** argv) {
   using namespace graphbench;
 
   parameters_t parameters(argc, argv);
-  using IdxType  = size_t;
-  using EIdxType = size_t;
+  using IdxType  = uint32_t;
+  using EIdxType = uint32_t;
   using ValType  = int;
   triplet_matrix<IdxType, ValType> matrix;
   IdxType max_id;
