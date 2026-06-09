@@ -5,6 +5,7 @@
 #include <ranges>
 #include <set>
 #include <unordered_set>
+#include <execution>
 
 #include <fast_matrix_market/fast_matrix_market.hpp>
 #include "load.hpp"
@@ -67,7 +68,7 @@ void make_symmetric(triplet_matrix_t& matrix) {
   EIdxType total = static_cast<EIdxType>(matrix.rows.size());
   std::vector<EIdxType> order(total);
   std::iota(order.begin(), order.end(), EIdxType(0));
-  std::sort(order.begin(), order.end(), [&](EIdxType a, EIdxType b) {
+  std::sort(std::execution::par_unseq, order.begin(), order.end(), [&](EIdxType a, EIdxType b) {
     return matrix.rows[a] != matrix.rows[b] ? matrix.rows[a] < matrix.rows[b]
                                             : matrix.cols[a] < matrix.cols[b];
   });
@@ -132,9 +133,9 @@ auto sort_edges(triplet_matrix_t& matrix, int permute = 0) {
       std::vector<id_type> indices(max_id + 1);
       std::iota(indices.begin(), indices.end(), 0);
       if (permute > 0) {
-        std::sort(indices.begin(), indices.end(), [&](auto& a, auto& b) { return count[a] < count[b]; });
+        std::sort(std::execution::par_unseq, indices.begin(), indices.end(), [&](auto& a, auto& b) { return count[a] < count[b]; });
       } else {
-        std::sort(indices.begin(), indices.end(), [&](auto& a, auto& b) { return count[a] > count[b]; });
+        std::sort(std::execution::par_unseq, indices.begin(), indices.end(), [&](auto& a, auto& b) { return count[a] > count[b]; });
       }
       std::vector<id_type> perm(max_id+1);
 
